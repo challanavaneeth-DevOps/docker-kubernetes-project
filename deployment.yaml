@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: devops-web-deployment
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: devops-web
+
+  template:
+    metadata:
+      labels:
+        app: devops-web
+
+    spec:
+      containers:
+        - name: devops-web-container
+          image: docker.io/challanavaneeth/devops-web-app:v1
+
+          ports:
+            - containerPort: 8080
+
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
