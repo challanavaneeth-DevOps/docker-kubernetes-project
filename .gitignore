@@ -1,1 +1,46 @@
+# Minikube binary
 minikube-linux-amd64
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Log files
+*.log
+logs/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node.js dependencies (if added in future)
+node_modules/
+
+# Build and test output
+dist/
+build/
+coverage/
+
+# Terraform local files (if added in future)
+.terraform/
+*.tfstate
+*.tfstate.*

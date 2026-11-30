@@ -3,6 +3,10 @@ kind: Service
 
 metadata:
   name: devops-web-service
+  labels:
+    app: devops-web
+    app.kubernetes.io/name: devops-web
+    app.kubernetes.io/component: frontend
 
 spec:
   type: NodePort
@@ -11,7 +15,8 @@ spec:
     app: devops-web
 
   ports:
-    - port: 80
-      targetPort: 8080
-      nodePort: 30080
+    - name: http
       protocol: TCP
+      port: 80
+      targetPort: http
+      nodePort: 30080

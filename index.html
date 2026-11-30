@@ -1,11 +1,224 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>My DevOps Project</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DevOps Deployment Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 25px 8%;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #cbd5e1;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .hero {
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid #2563eb;
+        }
+
+        .hero h2 {
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            color: #64748b;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #dcfce7;
+            color: #166534;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .section-title {
+            margin: 30px 0 15px;
+            font-size: 21px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .card h3 {
+            margin-bottom: 10px;
+            color: #2563eb;
+        }
+
+        .card p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .details {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        .details p {
+            padding: 9px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .details p:last-child {
+            border-bottom: none;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 22px;
+            }
+
+            .hero {
+                padding: 25px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Hello from Docker!</h1>
-    <h2>My First Docker and Kubernetes Project</h2>
-    <p>Successfully deployed using Docker.</p>
+
+    <header>
+        <h1>DevOps Deployment Dashboard</h1>
+        <p>Docker & Kubernetes Practical Project</p>
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <h2>Welcome to My DevOps Project</h2>
+
+            <p>
+                This application demonstrates containerization using Docker
+                and orchestration using Kubernetes on a local Minikube cluster.
+            </p>
+
+            <span class="badge">Application Demo</span>
+        </section>
+
+        <h2 class="section-title">Technology Stack</h2>
+
+        <section class="cards">
+
+            <div class="card">
+                <h3>Docker</h3>
+                <p>
+                    Application containerization using a lightweight,
+                    non-root Nginx Docker image.
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Kubernetes</h3>
+                <p>
+                    Application orchestration using Deployments,
+                    Services, Pods and health probes.
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Minikube</h3>
+                <p>
+                    Local Kubernetes cluster used for deployment,
+                    testing and application management.
+                </p>
+            </div>
+
+            <div class="card">
+                <h3>Docker Hub</h3>
+                <p>
+                    Container image repository used to store
+                    and distribute application images.
+                </p>
+            </div>
+
+        </section>
+
+        <h2 class="section-title">Deployment Information</h2>
+
+        <section class="details">
+
+            <p><strong>Application:</strong> DevOps Web Application</p>
+
+            <p><strong>Container:</strong> Nginx</p>
+
+            <p><strong>Container Port:</strong> 8080</p>
+
+            <p><strong>Kubernetes Deployment:</strong> devops-web-deployment</p>
+
+            <p><strong>Kubernetes Service:</strong> devops-web-service</p>
+
+            <p><strong>Service Type:</strong> NodePort</p>
+
+            <p><strong>NodePort:</strong> 30080</p>
+
+            <p><strong>Container Image:</strong> challanavaneeth/devops-web-app:v2</p>
+
+            <p><strong>Replicas:</strong> 3 (configured in Deployment)</p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>DevOps Learning Project | Docker | Kubernetes | Minikube</p>
+    </footer>
+
 </body>
 </html>
