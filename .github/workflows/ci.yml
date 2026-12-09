@@ -1,0 +1,30 @@
+name: Website CI
+
+on:
+  push:
+    branches:
+      - learn/github-actions-ci
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Build the Docker image
+        run: docker build -t devops-web:ci .
+
+      - name: Start the website container
+        run: docker run --detach --name devops-web-ci --publish 127.0.0.1:8080:8080 devops-web:ci
+
+      - name: Verify the website responds
+        run: |
+          curl --fail --show-error --silent \
+            --retry 10 --retry-connrefused --retry-delay 1 --max-time 5 \
+            --output /dev/null --write-out 'Website returned HTTP %{http_code}\n' \
+            http://127.0.0.1:8080/
