@@ -3,7 +3,12 @@ name: Website CI
 on:
   push:
     branches:
+      - main
       - learn/github-actions-ci
+
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
