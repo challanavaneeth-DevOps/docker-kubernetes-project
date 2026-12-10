@@ -57,6 +57,21 @@ jobs:
         if: always()
         run: docker rm -f devops-web-ci || true
 
+      - name: Prepare Trivy cache
+        id: trivy-cache-date
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Trivy database cache
+        id: trivy-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: trivy-db-${{ runner.os }}-${{ runner.arch }}-0.77.0-${{ steps.trivy-cache-date.outputs.date }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-${{ runner.arch }}-0.77.0-
+
       - name: Scan Docker image with Trivy
         id: trivy-scan
         run: |
@@ -65,8 +80,12 @@ jobs:
           docker save -o "$RUNNER_TEMP/trivy-input/image.tar" devops-web:ci
 
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$RUNNER_TEMP/trivy-input:/scan:ro" \
-            aquasec/trivy:0.77.0 image \
+            -v "$RUNNER_TEMP/trivy-cache:/trivy-cache" \
+            aquasec/trivy:0.77.0 \
+            --cache-dir /trivy-cache image \
             --input /scan/image.tar \
             --scanners vuln \
             --severity HIGH,CRITICAL \
