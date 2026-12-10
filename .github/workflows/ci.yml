@@ -45,6 +45,8 @@ jobs:
 
       - name: Simulate CI failure
         run: exit 1
+
+      - name: Troubleshoot container on failure
         if: failure()
         run: |
           docker ps -a
