@@ -43,9 +43,6 @@ jobs:
             --write-out 'Website returned HTTP %{http_code}\n' \
             http://127.0.0.1:8080/
 
-      - name: Simulate CI failure
-        run: exit 1
-
       - name: Troubleshoot container on failure
         if: failure()
         run: |
