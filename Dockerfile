@@ -1,17 +1,8 @@
 # --------------------------------------------------
 # Base Image
 # --------------------------------------------------
-FROM nginx/nginx-unprivileged:stable-alpine@sha256:46616058d7d2fc49ef4c690a474cff668ad5a97e161e1e76b71d66a764c24330
+FROM nginxinc/nginx-unprivileged:stable-alpine
 
-# --------------------------------------------------
-# Security Updates
-# --------------------------------------------------
-
-USER root
-
-RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
-
-USER nginx
 # --------------------------------------------------
 # Application Metadata
 # --------------------------------------------------
