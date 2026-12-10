@@ -58,16 +58,29 @@ jobs:
         run: docker rm -f devops-web-ci || true
 
       - name: Scan Docker image with Trivy
+        id: trivy-scan
         run: |
-          docker save -o "$RUNNER_TEMP/image.tar" devops-web:ci
+          mkdir -p "$RUNNER_TEMP/trivy-input"
+
+          docker save -o "$RUNNER_TEMP/trivy-input/image.tar" devops-web:ci
 
           docker run --rm \
-            -v "$RUNNER_TEMP:/scan:ro" \
+            -v "$RUNNER_TEMP/trivy-input:/scan:ro" \
             aquasec/trivy:0.77.0 image \
             --input /scan/image.tar \
             --scanners vuln \
             --severity HIGH,CRITICAL \
-            --exit-code 1
+            --format json \
+            --exit-code 1 > "$RUNNER_TEMP/trivy-report.json"
+
+      - name: Upload Trivy security report
+        if: ${{ always() && (steps.trivy-scan.outcome == 'success' || steps.trivy-scan.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-security-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/trivy-report.json
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Publish Docker image
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
