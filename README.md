@@ -271,3 +271,5 @@ Docker Hub: https://hub.docker.com/u/challanavaneeth
 **Project:** Docker and Kubernetes Application Deployment  
 **Environment:** Ubuntu Linux + Minikube  
 **Status:** Successfully deployed and tested
+
+<!-- Testing GitHub Actions paths-ignore configuration -->
