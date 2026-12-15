@@ -1,0 +1,27 @@
+name: Trigger Optimization Lab
+
+on:
+  push:
+    branches:
+      - learn/trigger-optimization
+
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Verify workflow trigger
+        run: |
+          echo "Workflow triggered successfully"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
