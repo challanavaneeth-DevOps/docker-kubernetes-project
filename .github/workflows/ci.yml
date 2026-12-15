@@ -28,6 +28,12 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v6
 
+      - name: Simulate long-running CI job
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          echo "Testing GitHub Actions concurrency control"
+          sleep 90
+
       - name: Build the Docker image
         run: docker build -t devops-web:ci .
 
