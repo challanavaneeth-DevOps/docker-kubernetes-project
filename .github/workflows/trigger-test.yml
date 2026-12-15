@@ -5,10 +5,10 @@ on:
     branches:
       - learn/trigger-optimization
 
-    paths-ignore:
-      - 'README.md'
-      - 'docs/**'
-      - '**/*.md'
+    paths:
+      - 'index.html'
+      - 'Dockerfile'
+      - '.github/workflows/trigger-test.yml'
 
 permissions:
   contents: read
