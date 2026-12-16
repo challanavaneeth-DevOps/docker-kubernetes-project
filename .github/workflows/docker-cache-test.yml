@@ -23,7 +23,7 @@ jobs:
       - name: Generate security cache date
         id: security-cache-date
         run: |
-          CACHE_DATE=$(date -u +%F)
+          CACHE_DATE=2026-12-17-lab-test
           echo "date=$CACHE_DATE" >> "$GITHUB_OUTPUT"
           echo "Security cache date: $CACHE_DATE"
 
