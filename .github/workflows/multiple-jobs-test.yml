@@ -17,45 +17,57 @@ jobs:
     steps:
       - name: Check runner details
         run: |
+          echo "Job: $GITHUB_JOB"
           hostname
+          cat /proc/sys/kernel/random/boot_id
           date -u
 
-      - name: Simulate application build
+      - name: Create local build file
         run: |
-          echo "Build started"
+          FILE="/tmp/build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          echo "Created by build job" > "$FILE"
+          cat "$FILE"
+          ls -l "$FILE"
           sleep 15
-          echo "Build completed"
 
   test:
     name: Test Application
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Check runner details
         run: |
+          echo "Job: $GITHUB_JOB"
           hostname
+          cat /proc/sys/kernel/random/boot_id
           date -u
 
-      - name: Simulate application testing
+      - name: Verify filesystem isolation
         run: |
-          echo "Testing started"
+          FILE="/tmp/build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          test ! -e "$FILE"
+          echo "PASS: Build file is not available in test job"
           sleep 15
-          echo "Testing completed"
 
   security:
     name: Security Scanning
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Check runner details
         run: |
+          echo "Job: $GITHUB_JOB"
           hostname
+          cat /proc/sys/kernel/random/boot_id
           date -u
 
-      - name: Simulate security scanning
+      - name: Verify filesystem isolation
         run: |
-          echo "Security scanning started"
+          FILE="/tmp/build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          test ! -e "$FILE"
+          echo "PASS: Build file is not available in security job"
           sleep 15
-          echo "Security scanning completed"
