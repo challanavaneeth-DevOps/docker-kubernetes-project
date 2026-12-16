@@ -20,6 +20,13 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      - name: Generate security cache date
+        id: security-cache-date
+        run: |
+          CACHE_DATE=$(date -u +%F)
+          echo "date=$CACHE_DATE" >> "$GITHUB_OUTPUT"
+          echo "Security cache date: $CACHE_DATE"
+
       - name: Build Docker image with caching
         uses: docker/build-push-action@v7
         with:
@@ -28,6 +35,10 @@ jobs:
           push: false
           load: true
           tags: devops-web:gha-cache-lab
+
+          build-args: |
+            SECURITY_CACHE_DATE=${{ steps.security-cache-date.outputs.date }}
+
           cache-from: type=gha,scope=devops-web-cache-lab
           cache-to: type=gha,scope=devops-web-cache-lab,mode=max
 

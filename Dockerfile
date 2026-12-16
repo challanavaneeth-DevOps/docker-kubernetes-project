@@ -6,10 +6,12 @@ FROM nginx/nginx-unprivileged:stable-alpine@sha256:46616058d7d2fc49ef4c690a474cf
 # --------------------------------------------------
 # Security Updates
 # --------------------------------------------------
-
 USER root
 
-RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
+ARG SECURITY_CACHE_DATE=local
+
+RUN echo "Security cache date: ${SECURITY_CACHE_DATE}" && \
+    apk upgrade --no-cache busybox busybox-binsh ssl_client
 
 USER nginx
 # --------------------------------------------------
