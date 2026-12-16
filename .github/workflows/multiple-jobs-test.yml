@@ -1,0 +1,61 @@
+name: Multiple Jobs Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check runner details
+        run: |
+          hostname
+          date -u
+
+      - name: Simulate application build
+        run: |
+          echo "Build started"
+          sleep 15
+          echo "Build completed"
+
+  test:
+    name: Test Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check runner details
+        run: |
+          hostname
+          date -u
+
+      - name: Simulate application testing
+        run: |
+          echo "Testing started"
+          sleep 15
+          echo "Testing completed"
+
+  security:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check runner details
+        run: |
+          hostname
+          date -u
+
+      - name: Simulate security scanning
+        run: |
+          echo "Security scanning started"
+          sleep 15
+          echo "Security scanning completed"
