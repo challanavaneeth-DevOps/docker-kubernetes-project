@@ -1,0 +1,54 @@
+name: Job Outputs Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+    paths:
+      - '.github/workflows/job-outputs-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Generate Build Information
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      image_tag: ${{ steps.build-info.outputs.image_tag }}
+      build_date: ${{ steps.build-info.outputs.build_date }}
+
+    steps:
+      - name: Generate build information
+        id: build-info
+        run: |
+          IMAGE_TAG="devops-web:build-${GITHUB_RUN_NUMBER}"
+          BUILD_DATE=$(date -u +%F)
+
+          echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "build_date=$BUILD_DATE" >> "$GITHUB_OUTPUT"
+
+          echo "Generated image tag: $IMAGE_TAG"
+          echo "Generated build date: $BUILD_DATE"
+
+  test:
+    name: Receive Build Information
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Read build outputs
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+          BUILD_DATE: ${{ needs.build.outputs.build_date }}
+        run: |
+          echo "Received image tag: $IMAGE_TAG"
+          echo "Received build date: $BUILD_DATE"
+
+          test -n "$IMAGE_TAG"
+          test -n "$BUILD_DATE"
+
+          echo "PASS: Build outputs received successfully"
