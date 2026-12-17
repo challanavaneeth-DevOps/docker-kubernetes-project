@@ -1,0 +1,44 @@
+name: Matrix Strategy Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+    paths:
+      - '.github/workflows/matrix-strategy-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [development, staging, production]
+
+    steps:
+      - name: Display matrix configuration
+        env:
+          TEST_TARGET: ${{ matrix.target }}
+          JOB_INDEX: ${{ strategy.job-index }}
+          TOTAL_JOBS: ${{ strategy.job-total }}
+        run: |
+          echo "Testing target: $TEST_TARGET"
+          echo "Job index: $JOB_INDEX"
+          echo "Total matrix jobs: $TOTAL_JOBS"
+          echo "Runner hostname: $(hostname)"
+          echo "Runner boot ID: $(cat /proc/sys/kernel/random/boot_id)"
+          date -u
+
+      - name: Simulate application testing
+        env:
+          TEST_TARGET: ${{ matrix.target }}
+        run: |
+          echo "Testing started for $TEST_TARGET"
+          sleep 10
+          echo "PASS: Testing completed for $TEST_TARGET"
