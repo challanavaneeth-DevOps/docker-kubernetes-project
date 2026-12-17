@@ -22,6 +22,14 @@ jobs:
         target: [development, staging]
         browser: [chromium, firefox]
 
+        exclude:
+          - target: development
+            browser: firefox
+
+        include:
+          - target: production
+            browser: chromium
+
     steps:
       - name: Display matrix configuration
         env:
