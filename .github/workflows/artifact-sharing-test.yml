@@ -1,0 +1,66 @@
+name: Artifact Sharing Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+    paths:
+      - '.github/workflows/artifact-sharing-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Create and Upload Artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Create build report
+        run: |
+          mkdir -p build-output
+
+          echo "Application: devops-web" > build-output/build-report.txt
+          echo "Build number: $GITHUB_RUN_NUMBER" >> build-output/build-report.txt
+          echo "Build date: $(date -u +%F)" >> build-output/build-report.txt
+          echo "Build status: SUCCESS" >> build-output/build-report.txt
+
+          cat build-output/build-report.txt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: application-build-report
+          path: build-output/build-report.txt
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    name: Download and Verify Artifact
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify file is initially unavailable
+        run: |
+          test ! -e received-output/build-report.txt
+          echo "PASS: File is not available before download"
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: application-build-report
+          path: received-output
+
+      - name: Verify downloaded artifact
+        run: |
+          ls -lh received-output/
+          cat received-output/build-report.txt
+
+          test -s received-output/build-report.txt
+          grep -Fx "Build status: SUCCESS" received-output/build-report.txt
+          grep -Fx "Build number: $GITHUB_RUN_NUMBER" received-output/build-report.txt
+
+          echo "PASS: Artifact transferred successfully"
