@@ -1,0 +1,141 @@
+name: Docker Image Sharing Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+    paths:
+      - '.github/workflows/docker-image-sharing-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and Export Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    outputs:
+      image_tag: ${{ steps.image-info.outputs.image_tag }}
+      image_id: ${{ steps.image-info.outputs.image_id }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg SECURITY_CACHE_DATE="$(date -u +%F)" \
+            -t devops-web:sharing-lab .
+
+      - name: Generate image information
+        id: image-info
+        run: |
+          IMAGE_ID=$(docker image inspect devops-web:sharing-lab \
+            --format='{{.Id}}')
+
+          echo "image_tag=devops-web:sharing-lab" >> "$GITHUB_OUTPUT"
+          echo "image_id=$IMAGE_ID" >> "$GITHUB_OUTPUT"
+
+          echo "Built image ID: $IMAGE_ID"
+
+      - name: Export Docker image
+        run: |
+          mkdir -p image-output
+
+          docker save \
+            -o image-output/devops-web.tar \
+            devops-web:sharing-lab
+
+          cd image-output
+          sha256sum devops-web.tar > devops-web.tar.sha256
+
+          ls -lh
+          cat devops-web.tar.sha256
+
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: devops-web-docker-image
+          path: image-output/
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    name: Download and Test Docker Image
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+      EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+
+    steps:
+      - name: Verify image is initially unavailable
+        run: |
+          if docker image inspect "$IMAGE_TAG" >/dev/null 2>&1; then
+            echo "ERROR: Image unexpectedly exists"
+            exit 1
+          fi
+
+          echo "PASS: Image is not available before download"
+
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: devops-web-docker-image
+          path: received-image
+
+      - name: Verify archive checksum
+        run: |
+          cd received-image
+          sha256sum -c devops-web.tar.sha256
+
+      - name: Load Docker image
+        run: |
+          docker load -i received-image/devops-web.tar
+          docker image ls "$IMAGE_TAG"
+
+      - name: Verify Docker image identity
+        run: |
+          ACTUAL_IMAGE_ID=$(docker image inspect "$IMAGE_TAG" \
+            --format='{{.Id}}')
+
+          echo "Expected image ID: $EXPECTED_IMAGE_ID"
+          echo "Actual image ID: $ACTUAL_IMAGE_ID"
+
+          test -n "$EXPECTED_IMAGE_ID"
+          test "$ACTUAL_IMAGE_ID" = "$EXPECTED_IMAGE_ID"
+
+          echo "PASS: Docker image IDs match"
+
+      - name: Start website container
+        run: |
+          docker run -d \
+            --name image-sharing-test \
+            -p 127.0.0.1:8080:8080 \
+            "$IMAGE_TAG"
+
+      - name: Verify website response
+        run: |
+          curl --fail --show-error --silent \
+            --retry 10 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --max-time 5 \
+            --output /dev/null \
+            --write-out 'Website returned HTTP %{http_code}\n' \
+            http://127.0.0.1:8080/
+
+      - name: Troubleshoot container on failure
+        if: failure()
+        run: |
+          docker ps -a
+          docker logs image-sharing-test || true
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f image-sharing-test || true
