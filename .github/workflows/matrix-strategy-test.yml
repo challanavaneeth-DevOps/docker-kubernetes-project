@@ -12,33 +12,45 @@ permissions:
 
 jobs:
   test:
-    name: Test ${{ matrix.target }}
+    name: Test ${{ matrix.target }} - ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     strategy:
       fail-fast: false
       matrix:
-        target: [development, staging, production]
+        target: [development, staging]
+        browser: [chromium, firefox]
 
     steps:
       - name: Display matrix configuration
         env:
           TEST_TARGET: ${{ matrix.target }}
+          TEST_BROWSER: ${{ matrix.browser }}
           JOB_INDEX: ${{ strategy.job-index }}
           TOTAL_JOBS: ${{ strategy.job-total }}
         run: |
           echo "Testing target: $TEST_TARGET"
+          echo "Testing browser: $TEST_BROWSER"
           echo "Job index: $JOB_INDEX"
           echo "Total matrix jobs: $TOTAL_JOBS"
           echo "Runner hostname: $(hostname)"
           echo "Runner boot ID: $(cat /proc/sys/kernel/random/boot_id)"
-          date -u
 
-      - name: Simulate application testing
+      - name: Simulate application compatibility testing
         env:
           TEST_TARGET: ${{ matrix.target }}
+          TEST_BROWSER: ${{ matrix.browser }}
         run: |
-          echo "Testing started for $TEST_TARGET"
+          echo "Testing started"
+          date -u
+
+          echo "Environment: $TEST_TARGET"
+          echo "Browser: $TEST_BROWSER"
+
           sleep 10
-          echo "PASS: Testing completed for $TEST_TARGET"
+
+          echo "PASS: $TEST_TARGET - $TEST_BROWSER"
+
+          echo "Testing completed"
+          date -u
