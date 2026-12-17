@@ -56,7 +56,13 @@ jobs:
           echo "Environment: $TEST_TARGET"
           echo "Browser: $TEST_BROWSER"
 
-          sleep 10
+          if [[ "$TEST_TARGET" == "development" && "$TEST_BROWSER" == "chromium" ]]; then
+            echo "ERROR: Simulated compatibility failure"
+            sleep 3
+            exit 1
+          fi
+
+          sleep 30
 
           echo "PASS: $TEST_TARGET - $TEST_BROWSER"
 
