@@ -50,7 +50,8 @@ jobs:
           echo "Security scanning started"
           date -u
           sleep 15
-          echo "Security scanning passed"
+          echo "ERROR: Critical vulnerability detected (simulation)"
+          exit 1
 
   publish:
     name: Publish Application
