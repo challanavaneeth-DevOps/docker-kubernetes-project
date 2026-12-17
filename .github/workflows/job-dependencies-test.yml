@@ -1,0 +1,67 @@
+name: Job Dependencies Lab
+
+on:
+  push:
+    branches:
+      - learn/multiple-jobs
+    paths:
+      - '.github/workflows/job-dependencies-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate application build
+        run: |
+          echo "Build started"
+          date -u
+          sleep 10
+          echo "Build completed"
+
+  test:
+    name: Application Testing
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate application testing
+        run: |
+          echo "Application testing started"
+          date -u
+          sleep 15
+          echo "Application testing passed"
+
+  security:
+    name: Security Scanning
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate security scanning
+        run: |
+          echo "Security scanning started"
+          date -u
+          sleep 15
+          echo "Security scanning passed"
+
+  publish:
+    name: Publish Application
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate application publishing
+        run: |
+          echo "All required checks passed"
+          date -u
+          sleep 5
+          echo "Application publishing completed"
