@@ -17,6 +17,17 @@ jobs:
     timeout-minutes: 5
 
     steps:
+      - name: Verify environment secret isolation
+        env:
+          DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+        run: |
+          if [ -n "$DEPLOY_TOKEN" ]; then
+            echo "ERROR: Deployment secret unexpectedly available"
+            exit 1
+          fi
+
+          echo "PASS: Deployment secret unavailable to build job"
+
       - name: Simulate application build
         run: |
           echo "Building application"
@@ -60,6 +71,26 @@ jobs:
       name: lab-staging
 
     steps:
+      - name: Verify staging configuration
+        env:
+          APP_ENV: ${{ vars.LAB_APP_ENV }}
+          APP_PORT: ${{ vars.LAB_APP_PORT }}
+          SERVER_HOST: ${{ vars.LAB_SERVER_HOST }}
+          DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+        run: |
+          echo "Application environment: $APP_ENV"
+          echo "Application port: $APP_PORT"
+          echo "Server hostname: $SERVER_HOST"
+
+          test "$APP_ENV" = "staging"
+          test "$APP_PORT" = "8080"
+          test "$SERVER_HOST" = "staging.example.com"
+
+          test -n "$DEPLOY_TOKEN"
+
+          echo "PASS: Staging deployment secret is available"
+          echo "PASS: Staging configuration verified"
+
       - name: Simulate staging deployment
         run: |
           echo "Deploying to staging environment"
@@ -77,6 +108,26 @@ jobs:
       name: lab-production
 
     steps:
+      - name: Verify production configuration
+        env:
+          APP_ENV: ${{ vars.LAB_APP_ENV }}
+          APP_PORT: ${{ vars.LAB_APP_PORT }}
+          SERVER_HOST: ${{ vars.LAB_SERVER_HOST }}
+          DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+        run: |
+          echo "Application environment: $APP_ENV"
+          echo "Application port: $APP_PORT"
+          echo "Server hostname: $SERVER_HOST"
+
+          test "$APP_ENV" = "production"
+          test "$APP_PORT" = "443"
+          test "$SERVER_HOST" = "production.example.com"
+
+          test -n "$DEPLOY_TOKEN"
+
+          echo "PASS: Production deployment secret is available"
+          echo "PASS: Production configuration verified"
+
       - name: Simulate production deployment
         run: |
           echo "Production deployment approved"
