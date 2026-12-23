@@ -1,0 +1,86 @@
+name: Deployment Approval Lab
+
+on:
+  push:
+    branches:
+      - learn/deployment-approvals
+    paths:
+      - '.github/workflows/deployment-approval-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate application build
+        run: |
+          echo "Building application"
+          echo "Commit SHA: $GITHUB_SHA"
+          sleep 5
+          echo "PASS: Application build completed"
+
+  test:
+    name: Application Testing
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate application testing
+        run: |
+          echo "Running application tests"
+          sleep 5
+          echo "PASS: Application testing completed"
+
+  security:
+    name: Security Scanning
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate security scanning
+        run: |
+          echo "Running simulated security checks"
+          sleep 5
+          echo "PASS: Simulated security checks completed"
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    environment:
+      name: lab-staging
+
+    steps:
+      - name: Simulate staging deployment
+        run: |
+          echo "Deploying to staging environment"
+          date -u
+          sleep 5
+          echo "PASS: Staging deployment completed"
+
+  deploy-production:
+    name: Deploy to Production
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    environment:
+      name: lab-production
+
+    steps:
+      - name: Simulate production deployment
+        run: |
+          echo "Production deployment approved"
+          echo "Deploying commit: $GITHUB_SHA"
+          date -u
+          sleep 5
+          echo "PASS: Production deployment completed"
