@@ -1,0 +1,40 @@
+name: Unauthorized Deployment Lab
+
+on:
+  push:
+    branches:
+      - learn/deployment-denied
+    paths:
+      - '.github/workflows/deployment-denied-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-branch:
+    name: Verify Source Branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Display branch information
+        run: |
+          echo "Current branch: $GITHUB_REF_NAME"
+          echo "Git reference: $GITHUB_REF"
+          echo "Commit SHA: $GITHUB_SHA"
+          echo "Requesting simulated production deployment"
+
+  deploy-production:
+    name: Attempt Unauthorized Deployment
+    needs: verify-branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    environment:
+      name: lab-production
+
+    steps:
+      - name: Simulate unauthorized deployment
+        run: |
+          echo "ERROR: Unauthorized deployment job was allowed to execute"
+          exit 1
