@@ -1,0 +1,279 @@
+name: Production Release Lab
+
+on:
+  push:
+    branches:
+      - learn/deployment-approvals
+    paths:
+      - '.github/workflows/production-release-test.yml'
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_TAG: devops-web:release-lab
+
+jobs:
+  build:
+    name: Build Test and Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    outputs:
+      image_id: ${{ steps.release-info.outputs.image_id }}
+      artifact_name: ${{ steps.release-info.outputs.artifact_name }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --build-arg SECURITY_CACHE_DATE="$(date -u +%F)" \
+            -t "$IMAGE_TAG" .
+
+      - name: Start application container
+        run: |
+          docker run -d \
+            --name release-ci \
+            -p 127.0.0.1:8080:8080 \
+            "$IMAGE_TAG"
+
+      - name: Verify application response
+        run: |
+          STATUS=$(curl --fail --silent --show-error \
+            --retry 10 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --max-time 5 \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            http://127.0.0.1:8080/)
+
+          test "$STATUS" = "200"
+          echo "PASS: Application returned HTTP $STATUS"
+
+      - name: Generate release information
+        id: release-info
+        run: |
+          IMAGE_ID=$(docker image inspect "$IMAGE_TAG" \
+            --format='{{.Id}}')
+
+          echo "image_id=$IMAGE_ID" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=release-image-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+          echo "Release image ID: $IMAGE_ID"
+
+      - name: Export release image
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+
+          docker save \
+            -o "$RUNNER_TEMP/release/image.tar" \
+            "$IMAGE_TAG"
+
+          cd "$RUNNER_TEMP/release"
+          sha256sum image.tar > image.tar.sha256
+
+          ls -lh
+          cat image.tar.sha256
+
+      - name: Scan release image with Trivy
+        id: trivy-scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -v "$RUNNER_TEMP/release:/scan:ro" \
+            -v "$RUNNER_TEMP/trivy-cache:/trivy-cache" \
+            aquasec/trivy:0.77.0 \
+            --cache-dir /trivy-cache image \
+            --input /scan/image.tar \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --format json \
+            --exit-code 1 > "$RUNNER_TEMP/trivy-report.json"
+
+      - name: Upload security report
+        if: ${{ always() && (steps.trivy-scan.outcome == 'success' || steps.trivy-scan.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-security-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/trivy-report.json
+          retention-days: 7
+
+      - name: Upload verified release image
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.release-info.outputs.artifact_name }}
+          path: ${{ runner.temp }}/release/
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Troubleshoot on failure
+        if: failure()
+        run: docker logs release-ci || true
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f release-ci || true
+
+  deploy-staging:
+    name: Deploy to Staging Lab
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment:
+      name: lab-staging
+
+    steps:
+      - name: Verify staging configuration
+        env:
+          APP_ENV: ${{ vars.LAB_APP_ENV }}
+          APP_PORT: ${{ vars.LAB_APP_PORT }}
+          SERVER_HOST: ${{ vars.LAB_SERVER_HOST }}
+          DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+        run: |
+          test "$APP_ENV" = "staging"
+          test "$APP_PORT" = "8080"
+          test "$SERVER_HOST" = "staging.example.com"
+          test -n "$DEPLOY_TOKEN"
+
+          echo "PASS: Staging configuration verified"
+
+      - name: Download verified image
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: received-image
+
+      - name: Verify and load release image
+        env:
+          EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+        run: |
+          cd received-image
+          sha256sum -c image.tar.sha256
+
+          docker load -i image.tar
+
+          ACTUAL_IMAGE_ID=$(docker image inspect "$IMAGE_TAG" \
+            --format='{{.Id}}')
+
+          test -n "$EXPECTED_IMAGE_ID"
+          test "$ACTUAL_IMAGE_ID" = "$EXPECTED_IMAGE_ID"
+
+          echo "PASS: Staging image identity verified"
+          echo "Image ID: $ACTUAL_IMAGE_ID"
+
+      - name: Start staging container
+        run: |
+          docker run -d \
+            --name release-staging \
+            -p 127.0.0.1:8080:8080 \
+            "$IMAGE_TAG"
+
+      - name: Verify staging application
+        run: |
+          STATUS=$(curl --fail --silent --show-error \
+            --retry 10 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --max-time 5 \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            http://127.0.0.1:8080/)
+
+          test "$STATUS" = "200"
+          echo "PASS: Staging application returned HTTP $STATUS"
+
+      - name: Troubleshoot on failure
+        if: failure()
+        run: docker logs release-staging || true
+
+      - name: Clean up staging container
+        if: always()
+        run: docker rm -f release-staging || true
+
+  deploy-production:
+    name: Deploy to Production Lab
+    needs: [build, deploy-staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment:
+      name: lab-production
+
+    steps:
+      - name: Verify production configuration
+        env:
+          APP_ENV: ${{ vars.LAB_APP_ENV }}
+          APP_PORT: ${{ vars.LAB_APP_PORT }}
+          SERVER_HOST: ${{ vars.LAB_SERVER_HOST }}
+          DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+        run: |
+          test "$APP_ENV" = "production"
+          test "$APP_PORT" = "443"
+          test "$SERVER_HOST" = "production.example.com"
+          test -n "$DEPLOY_TOKEN"
+
+          echo "PASS: Production approval and configuration verified"
+
+      - name: Download approved release image
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: received-image
+
+      - name: Verify and load release image
+        env:
+          EXPECTED_IMAGE_ID: ${{ needs.build.outputs.image_id }}
+        run: |
+          cd received-image
+          sha256sum -c image.tar.sha256
+
+          docker load -i image.tar
+
+          ACTUAL_IMAGE_ID=$(docker image inspect "$IMAGE_TAG" \
+            --format='{{.Id}}')
+
+          test -n "$EXPECTED_IMAGE_ID"
+          test "$ACTUAL_IMAGE_ID" = "$EXPECTED_IMAGE_ID"
+
+          echo "PASS: Production image identity verified"
+          echo "Image ID: $ACTUAL_IMAGE_ID"
+
+      - name: Start production lab container
+        run: |
+          docker run -d \
+            --name release-production \
+            -p 127.0.0.1:8080:8080 \
+            "$IMAGE_TAG"
+
+      - name: Verify production application
+        run: |
+          STATUS=$(curl --fail --silent --show-error \
+            --retry 10 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --max-time 5 \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            http://127.0.0.1:8080/)
+
+          test "$STATUS" = "200"
+
+          echo "PASS: Production application returned HTTP $STATUS"
+          echo "Released commit: $GITHUB_SHA"
+          echo "PASS: Approved release verified successfully"
+
+      - name: Troubleshoot on failure
+        if: failure()
+        run: docker logs release-production || true
+
+      - name: Clean up production container
+        if: always()
+        run: docker rm -f release-production || true
